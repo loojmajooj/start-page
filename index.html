@@ -62,7 +62,7 @@ input[type=text],textarea{background:rgba(0,0,0,.45);border:1px solid var(--line
 #sc{width:min(900px,94vw)}
 #sc{--tact:#181920;--tin:#0e0f14;--tline:#4a4c5a}
 #stabs{display:flex;align-items:flex-end;position:relative;z-index:3}
-.stab{--cut:polygon(0 100%,9px 5px,14px 0,calc(100% - 14px) 0,calc(100% - 9px) 5px,100% 100%);position:relative;isolation:isolate;background:none;border:0;border-radius:0;padding:8px 30px 7px;margin-left:-10px;color:var(--dim);z-index:1}
+.stab{--cut:polygon(0 100%,13px 14px,15px 9px,18px 5px,22px 2px,27px 0.5px,32px 0,calc(100% - 32px) 0,calc(100% - 27px) 0.5px,calc(100% - 22px) 2px,calc(100% - 18px) 5px,calc(100% - 15px) 9px,calc(100% - 13px) 14px,100% 100%);position:relative;isolation:isolate;background:none;border:0;border-radius:0;padding:9px 36px 8px;margin-left:-16px;color:var(--dim);z-index:1}
 .stab:first-child{margin-left:0}
 .stab::before,.stab::after{content:'';position:absolute;z-index:-1;clip-path:var(--cut)}
 .stab::before{inset:0;background:var(--tline)}
@@ -207,7 +207,7 @@ function render(){
   location.href=/^https?:\/\//.test(v)?v:/^[^\s]+\.[a-z]{2,}(\/.*)?$/i.test(v)?'https://'+v:S.engine+encodeURIComponent(v)}}));
  if(p.sections.length||edit){
   const sc=h('div',{id:'sc'}),tabs=h('div',{id:'stabs'}),panel=h('div',{id:'spanel',ondragover:e=>{if(dragL&&cur)e.preventDefault()},ondrop:e=>{e.preventDefault();if(cur)moveLink(cur,cur.links.length)}});
-  p.sections.forEach((s,si)=>tabs.append(h('button',{class:'stab'+(si===p.sec?' cur':''),ondragover:e=>{if(dragL)e.preventDefault()},ondrop:e=>{e.preventDefault();e.stopPropagation();moveLink(s,s.links.length)},onclick:()=>{p.sec=si;redo()}},s.name||'Untitled',edit?h('span',{class:'tx',title:'Delete section',onclick:e=>{e.stopPropagation();if(!s.links.length||confirm('Delete section “'+s.name+'”?')){p.sections.splice(si,1);if(si<p.sec)p.sec--;p.sec=Math.max(0,p.sec);redo()}}},'✕'):[])));
+  p.sections.forEach((s,si)=>tabs.append(h('button',{class:'stab'+(si===p.sec?' cur':''),style:'z-index:'+(si===p.sec?200:100-si),ondragover:e=>{if(dragL)e.preventDefault()},ondrop:e=>{e.preventDefault();e.stopPropagation();moveLink(s,s.links.length)},onclick:()=>{p.sec=si;redo()}},s.name||'Untitled',edit?h('span',{class:'tx',title:'Delete section',onclick:e=>{e.stopPropagation();if(!s.links.length||confirm('Delete section “'+s.name+'”?')){p.sections.splice(si,1);if(si<p.sec)p.sec--;p.sec=Math.max(0,p.sec);redo()}}},'✕'):[])));
   if(edit)tabs.append(h('button',{class:'stab',title:'New section',onclick:()=>{p.sections.push({name:'New section',links:[]});p.sec=p.sections.length-1;redo()}},'+'));
   if(cur)panel.append(h('div',{class:'links',style:linksStyle()},cur.links.map(A)));
   if(cur&&edit){
