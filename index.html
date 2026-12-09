@@ -72,6 +72,8 @@ input[type=text],textarea{background:rgba(0,0,0,.45);border:1px solid var(--line
 .stab.cur::after{background:var(--tact)}
 #spanel{position:relative;z-index:2;background:var(--tact);border:1px solid var(--tline);border-radius:0 8px 8px 8px;padding:20px 22px;min-height:90px}
 #spanel .links{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 24px}
+input[type=number]{background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:6px;padding:4px 7px}
+input[type=number]::-webkit-inner-spin-button{opacity:1}
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -79,7 +81,7 @@ const KEY='startpage.v1';
 const uid=()=>Math.random().toString(36).slice(2,8);
 const newPage=n=>({name:n,bg:'',showClock:true,showSearch:true,quotes:[],widgets:[],sections:[]});
 const newW=(src,w,i)=>({id:uid(),type:'image',x:60+i*30,y:80+i*30,w:w||200,h:w||200,src:src||'',fit:'contain',bg:'transparent',bd:false,sh:false,r:0,op:1,snap:true});
-const def={bg:'',dim:.35,clock24:true,seconds:false,icons:true,grid:false,gridSize:40,linkSize:15,rows:0,engine:'https://duckduckgo.com/?q=',cur:0,
+const def={bg:'',dim:.35,clock24:true,seconds:false,icons:true,grid:false,gridSize:40,linkSize:15,cols:0,engine:'https://duckduckgo.com/?q=',cur:0,
  font:'system-ui,-apple-system,"Segoe UI",sans-serif',fontLink:'',
  pages:[Object.assign(newPage('Home'),{quotes:['Make it work, then make it yours.'],
   sections:[{name:'Media',links:[{name:'YouTube',url:'https://youtube.com'}]},{name:'Reading',links:[{name:'Goodreads',url:'https://goodreads.com'}]}]}),
@@ -179,6 +181,9 @@ function noteBox(w){
   h('label',{},h('input',{type:'checkbox',checked:!!w.sh,onchange:e=>{w.sh=e.target.checked;redo()}}),'Shadow'),
   rng('r','Corners',0,60,1),rng('rot','Tilt',-30,30,1),rng('op','Opacity',.1,1,.05))}
 function addN(){const p=P(),n=p.widgets.length,w=Object.assign(newW('',220,n),{type:'note',h:200,text:'New note',bg:'#fff7ae',fg:'#222222',font:'',fontLink:'',size:18,b:false,i:false,u:false,al:'left',sh:true,r:4,rot:-2});w.x=snap(60+n*30,w);w.y=Math.max(40,snap(80+n*30,w));p.widgets.push(w);sel=w.id;redo()}
+function linksStyle(){const ls=S.linkSize;return `font-size:${ls}px;`+(S.cols>0?`grid-template-columns:repeat(${S.cols},minmax(0,1fr))`:`grid-template-columns:repeat(auto-fill,minmax(${Math.round(ls*11)}px,1fr))`)}
+function liveLinks(){document.querySelectorAll('#spanel .links').forEach(el=>el.style.cssText=linksStyle())}
+function lt(l,k,ph,cur){return h('input',{type:'text',value:l[k]||'',placeholder:ph,oninput:e=>{l[k]=e.target.value;save();const el=document.querySelector('#spanel .links');if(el)el.replaceChildren(...cur.links.map(A))}})}
 function render(){
  const ds=document.getElementById('drawer'),keep=ds?ds.scrollTop:0,p=P();
  document.body.classList.toggle('editing',edit);applyLook();
@@ -204,14 +209,16 @@ function render(){
   const sc=h('div',{id:'sc'}),tabs=h('div',{id:'stabs'}),panel=h('div',{id:'spanel',ondragover:e=>{if(dragL&&cur)e.preventDefault()},ondrop:e=>{e.preventDefault();if(cur)moveLink(cur,cur.links.length)}});
   p.sections.forEach((s,si)=>tabs.append(h('button',{class:'stab'+(si===p.sec?' cur':''),ondragover:e=>{if(dragL)e.preventDefault()},ondrop:e=>{e.preventDefault();e.stopPropagation();moveLink(s,s.links.length)},onclick:()=>{p.sec=si;redo()}},s.name||'Untitled',edit?h('span',{class:'tx',title:'Delete section',onclick:e=>{e.stopPropagation();if(!s.links.length||confirm('Delete section “'+s.name+'”?')){p.sections.splice(si,1);if(si<p.sec)p.sec--;p.sec=Math.max(0,p.sec);redo()}}},'✕'):[])));
   if(edit)tabs.append(h('button',{class:'stab',title:'New section',onclick:()=>{p.sections.push({name:'New section',links:[]});p.sec=p.sections.length-1;redo()}},'+'));
-  if(cur&&!edit)panel.append(h('div',{class:'links',style:`font-size:${S.linkSize}px;`+(S.rows>0?`grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(${S.rows},auto);grid-auto-columns:minmax(${Math.round(S.linkSize*11)}px,1fr)`:`grid-template-columns:repeat(auto-fill,minmax(${Math.round(S.linkSize*11)}px,1fr))`)},cur.links.map(A)));
-  else if(cur){
+  if(cur)panel.append(h('div',{class:'links',style:linksStyle()},cur.links.map(A)));
+  if(cur&&edit){
+   panel.append(h('div',{class:'sub',style:'margin-top:16px;padding-top:10px;border-top:1px solid var(--tline)'},'Edit shortcuts'));
    panel.append(h('div',{class:'row'},h('input',{type:'text',value:cur.name,placeholder:'Section label',onchange:e=>{cur.name=e.target.value;redo()}}),h('button',{title:'Delete section',onclick:()=>{p.sections.splice(p.sec,1);p.sec=Math.max(0,p.sec-1);redo()}},'\u2715')));
    cur.links.forEach((l,li)=>{const row=h('div',{class:'row',ondragover:e=>{if(dragL){e.preventDefault();row.classList.add('over')}},ondragleave:()=>row.classList.remove('over'),ondrop:e=>{e.preventDefault();e.stopPropagation();moveLink(cur,li)}},
     h('span',{class:'grip',title:'Drag to reorder',draggable:true,ondragstart:e=>{dragL={s:cur,li};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','link');e.dataTransfer.setDragImage(row,10,10)},ondragend:()=>{dragL=null;document.querySelectorAll('.over').forEach(n=>n.classList.remove('over'))}},'\u283f'),
-    txt(l,'name','Name'),txt(l,'url','https://\u2026'),h('button',{onclick:()=>{cur.links.splice(li,1);redo()}},'\u2715'));panel.append(row)});
+    lt(l,'name','Name',cur),lt(l,'url','https://\u2026',cur),h('button',{onclick:()=>{cur.links.splice(li,1);redo()}},'\u2715'));panel.append(row)});
    panel.append(h('button',{onclick:()=>{cur.links.push({name:'',url:''});redo()}},'+ link'));
-  }else panel.append(h('div',{style:'color:var(--dim)'},'No sections yet. Use + to add one.'));
+  }
+  if(!cur)panel.append(h('div',{style:'color:var(--dim)'},'No sections yet. Use + to add one.'));
   sc.append(tabs,panel);main.append(sc);
  }
  app.append(main);
@@ -235,8 +242,8 @@ function drawer(keep,p){
   h('label',{},h('input',{type:'checkbox',checked:S.clock24,onchange:e=>{S.clock24=e.target.checked;redo()}}),'24-hour clock'),
   h('label',{},h('input',{type:'checkbox',checked:S.seconds,onchange:e=>{S.seconds=e.target.checked;redo()}}),'Show seconds'),
   h('label',{},h('input',{type:'checkbox',checked:S.icons,onchange:e=>{S.icons=e.target.checked;redo()}}),'Show link icons'),
-  h('label',{},'Link size '+S.linkSize,h('input',{type:'range',min:10,max:32,value:S.linkSize,onchange:e=>{S.linkSize=+e.target.value;redo()}})),
-  h('label',{},'Rows '+(S.rows||'auto'),h('input',{type:'range',min:0,max:12,value:S.rows,onchange:e=>{S.rows=+e.target.value;redo()}})),
+  h('label',{},'Link size (px)',h('input',{type:'number',min:8,max:48,step:1,value:S.linkSize,style:'width:80px',oninput:e=>{const v=Math.round(+e.target.value);if(v>=8&&v<=48){S.linkSize=v;save();liveLinks()}}})),
+  h('label',{},'Columns (0 = auto)',h('input',{type:'number',min:0,max:12,step:1,value:S.cols,style:'width:80px',oninput:e=>{const v=Math.round(+e.target.value);if(v>=0&&v<=12){S.cols=v;save();liveLinks()}}})),
   h('label',{},h('input',{type:'checkbox',checked:S.grid,onchange:e=>{S.grid=e.target.checked;redo()}}),'Show grid lines'),
   h('label',{},'Grid size',h('input',{type:'range',min:10,max:120,step:10,value:S.gridSize,onchange:e=>{S.gridSize=+e.target.value;redo()}})),
   h('label',{},'Search',txt(S,'engine','https://duckduckgo.com/?q=')));
